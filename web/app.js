@@ -686,6 +686,7 @@ function renderPmr() {
   $('pmr-stale').hidden = !stale;
   $('pmr-stale').textContent = stale ? `PC 상태가 ${Math.floor(ageH)}시간째 올라오지 않았어요. PC가 꺼져 있거나 "PMR-Wiki dash sync" 작업이 멈췄을 수 있어요.` : '';
   $('pmr-jobs').replaceChildren(...jobs.map(renderJob));
+  renderReview(w.review);
   renderDecisions(w.decisions);
   renderReviewDue(w.reviewDue);
 
@@ -778,6 +779,119 @@ function renderTopic(t, nextAuto) {
   details.append(body);
   li.append(details);
   return li;
+}
+
+// 리뷰 카드: AI가 원문으로 다시 봐도 사람 판단이 남은 줄·스캔본 수치·검사기 표본만 온다. 한 번에 한 장.
+const RV_CHOICE = { ok: '맞음', wrong: '틀림', skip: '나중에' };
+const RV_ASK = { ok: '노트대로', wrong: '고쳐줘', skip: '나중에' }; // 판단 필요 카드: 질문에 답하는 말
+const rvSeen = new Set(); // 이 화면에서 방금 누른 카드(PC 반영 전에 다시 보이지 않게)
+
+function rvHandled(id) {
+  return rvSeen.has(id) || (state.pmrCmd.items || []).some((c) => c.action === 'review' && c.target === id && c.status !== 'failed');
+}
+
+function rvToday() {
+  const day = new Date().toDateString();
+  return (state.pmrCmd.items || []).filter((c) => c.action === 'review' && c.choice !== 'skip' && new Date(c.requestedAt).toDateString() === day).length;
+}
+
+// 원문 인용에서 노트에 나온 수치를 강조한다(흔한 0·1은 빼고)
+function rvQuote(text, claim) {
+  const nums = new Set((claim.match(/\d+(?:\.\d+)?/g) || []).filter((n) => n !== '0' && n !== '1'));
+  const out = el('p', { class: 'rv-quote' });
+  if (!nums.size) { out.textContent = text; return out; }
+  const re = /\d+(?:\.\d+)?/g;
+  let last = 0; let m;
+  while ((m = re.exec(text))) {
+    if (!nums.has(m[0])) continue;
+    out.append(text.slice(last, m.index), el('mark', {}, m[0]));
+    last = m.index + m[0].length;
+  }
+  out.append(text.slice(last));
+  return out;
+}
+
+function renderReview(rv) {
+  const box = $('rv-card');
+  if (!rv) { $('rv-count').textContent = ''; $('rv-help').textContent = 'PC 도구가 아직 리뷰 카드를 올리지 않았어요.'; box.replaceChildren(); $('rv-notes').hidden = true; return; }
+  if (rv.error) { $('rv-help').textContent = `카드를 만들지 못했어요: ${rv.error}`; box.replaceChildren(); return; }
+  const cards = (rv.cards || []).filter((c) => !rvHandled(c.id));
+  const daily = rv.daily || 5;
+  const done = rvToday();
+  $('rv-count').textContent = cards.length ? `오늘 ${Math.min(done, daily)}/${daily}` : '';
+  const wait = rv.aiWait ? ` AI가 먼저 원문과 대조할 줄 ${rv.aiWait}개는 확인이 끝나면 필요한 것만 올라와요.` : '';
+  const fix = rv.sentToFix ? ` 고칠 목록 ${rv.sentToFix}건.` : '';
+  if (!cards.length) {
+    $('rv-help').textContent = `지금 보실 카드는 없어요.${wait}${fix}`;
+    box.replaceChildren();
+  } else if (done >= daily) {
+    $('rv-help').textContent = `오늘 몫 ${daily}장을 끝냈어요. 더 보려면 아래 카드를 계속 넘기세요 (남은 ${cards.length}장).${fix}`;
+    box.replaceChildren(renderReviewCard(cards[0]));
+  } else {
+    $('rv-help').textContent = `원문과 맞는지만 봐 주세요. 맞으면 그 줄에 [확인]이 붙고, 틀리면 AI가 고쳐요. 남은 ${rv.left ?? cards.length}장.${fix}`;
+    box.replaceChildren(renderReviewCard(cards[0]));
+  }
+  const notes = (rv.notes || []).filter((n) => n.left || n.aiWait || n.confirmed);
+  $('rv-notes').hidden = !notes.length;
+  $('rv-notes-title').textContent = `질환별 진행 ${notes.length}개`;
+  $('rv-notes-list').replaceChildren(...notes.map((n) => el('li', {},
+    el('span', { class: 'due-title' }, n.title, n.status === 'reviewed' || n.status === 'applied' ? el('span', { class: 'tag muted rv-st' }, '확정') : ''),
+    el('span', { class: 'due-when' }, [n.left ? `카드 ${n.left}` : '', n.aiWait ? `AI ${n.aiWait}` : '', `확인 ${n.confirmed}`].filter(Boolean).join(' · ')))));
+}
+
+function renderReviewCard(c) {
+  const card = el('article', { class: `rv k-${c.kind}` });
+  card.append(el('div', { class: 'rv-top' },
+    el('span', { class: `tag${c.kind === 'ask' ? ' busy' : ''}` }, c.kindLabel || c.kind),
+    el('span', { class: 'rv-note' }, c.noteTitle),
+    c.skipped ? el('span', { class: 'tag muted' }, '미룬 카드') : ''));
+  if (c.section) card.append(el('p', { class: 'rv-sec' }, `${c.section} · L${c.lineNo}`));
+  if (c.question) card.append(el('p', { class: 'rv-q' }, c.question));
+  card.append(el('p', { class: 'rv-label' }, '위키 노트'));
+  const claim = el('p', { class: 'rv-claim clamp' }, c.claim);
+  claim.addEventListener('click', () => claim.classList.toggle('clamp'));
+  card.append(claim);
+  for (const s of c.sources || []) {
+    const page = `p.${s.page}${s.printed ? ` (책 ${s.printed}쪽)` : ''}`;
+    card.append(el('p', { class: 'rv-label' }, '원문 ',
+      el('span', { class: 'rv-src' }, `${s.title} · ${page}`),
+      s.ocr ? el('span', { class: 'tag bad' }, 'OCR') : '',
+      s.found ? '' : el('span', { class: 'tag muted' }, '수치 위치 못 찾음')));
+    card.append(rvQuote(s.quote || '', c.claim));
+  }
+  if (c.why) card.append(el('details', { class: 'rv-why' }, el('summary', {}, 'AI가 걸린 이유'), el('p', {}, c.why)));
+  const actions = el('div', { class: 'rv-actions' });
+  for (const [choice, cls] of [['ok', 'step'], ['wrong', 'bad'], ['skip', 'ghost']]) {
+    const label = c.kind === 'ask' ? RV_ASK[choice] : RV_CHOICE[choice];
+    const b = el('button', { type: 'button', class: cls }, label);
+    b.addEventListener('click', () => sendReview(c, choice));
+    actions.append(b);
+  }
+  card.append(actions);
+  return card;
+}
+
+function sendReview(c, choice) {
+  let memo = '';
+  if (choice === 'wrong') {
+    const ans = prompt('무엇이 틀렸나요? (비워 두면 AI가 원문을 다시 봐요)', '');
+    if (ans === null) return;
+    memo = ans.trim().slice(0, 300);
+  }
+  if (state.demo) { rvSeen.add(c.id); renderPmr(); toast('데모 모드에서는 보내지 않아요'); return; }
+  const id = newId().replace(/^t_/, 'c_');
+  rvSeen.add(c.id);
+  renderPmr();
+  changePmrCmd((d) => {
+    d.items = Array.isArray(d.items) ? d.items : [];
+    if (!d.items.some((x) => x.status === 'pending' && x.action === 'review' && x.target === c.id)) {
+      d.items.push({ id, action: 'review', choice, target: c.id, note: c.note, memo, title: `${c.noteTitle} L${c.lineNo}`, status: 'pending', requestedAt: isoNow() });
+    }
+    return d;
+  }, `pmr: 리뷰 ${RV_CHOICE[choice]} ${c.note} L${c.lineNo}`).then((ok) => {
+    if (ok) toast(`${RV_CHOICE[choice]} — PC에서 반영 대기`, () => { rvSeen.delete(c.id); cancelPmrCommand(id); });
+    else { rvSeen.delete(c.id); renderPmr(); }
+  });
 }
 
 // 결정 대기: 사람 몫(need)만 버튼을 준다. 나머지(auto)는 PC 예약 실행이 알아서 처리한다
