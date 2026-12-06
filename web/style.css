@@ -454,3 +454,14 @@ dialog .field input { display: block; width: 100%; margin-top: 4px; padding: 10p
 .rv-actions .bad { border: 1px solid var(--danger); background: none; color: var(--danger); }
 .rv-actions .ghost { border: 1px solid var(--line); background: none; color: var(--muted); font-weight: 400; }
 .rv-st { margin-left: 6px; }
+.rv-todo { margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--accent-soft); font-size: .88rem; line-height: 1.5; }
+.rv-checks { margin-top: 10px; display: grid; gap: 10px; }
+.rv-chk { padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
+.rv-chk.miss { border-color: var(--danger); }
+.rv-ctx { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
+.rv-ctx mark { background: #ffd600; color: #111; font-weight: 700; padding: 0 3px; border-radius: 3px; }
+.rv-where { margin: 4px 0 0; font-size: .75rem; color: var(--muted); }
+.rv-where.bad { color: var(--danger); }
+.rv-img { display: block; width: 100%; margin-top: 6px; border-radius: 6px; border: 1px solid var(--line); background: #fff; }
+.rv-img.zoom { width: 200%; max-width: none; }
+.rv-chk:has(.rv-img.zoom), .rv-why:has(.rv-img.zoom) { overflow-x: auto; }

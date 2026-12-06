@@ -839,6 +839,48 @@ function renderReview(rv) {
     el('span', { class: 'due-when' }, [n.left ? `카드 ${n.left}` : '', n.aiWait ? `AI ${n.aiWait}` : '', `확인 ${n.confirmed}`].filter(Boolean).join(' · ')))));
 }
 
+// '이것만 보세요': 노트의 수치 하나하나와, 원문 쪽에서 그 수치가 있는 줄만 잘라 노란 표시한 이미지
+function rvChecks(c) {
+  const box = el('div', { class: 'rv-checks' });
+  const crops = c.crops || [];
+  // 같은 원문 그림에 걸린 수치는 한 칸으로 묶는다(그림 없는 수치는 각자 한 칸)
+  const groups = [];
+  for (const x of c.checks) {
+    const g = x.img !== undefined ? groups.find((y) => y.img === x.img) : null;
+    if (g) g.items.push(x); else groups.push({ img: x.img, items: [x] });
+  }
+  groups.forEach((g, n) => {
+    const miss = g.img === undefined && (crops.length || (c.pages || []).length);
+    const row = el('div', { class: `rv-chk${miss ? ' miss' : ''}` });
+    const ctxs = [...new Set(g.items.map((x) => x.ctx))];
+    ctxs.forEach((t, k) => {
+      const p = el('p', { class: 'rv-ctx' }, k ? '' : el('b', {}, `${n + 1}. `));
+      const nums = g.items.filter((x) => x.ctx === t).map((x) => x.num);
+      const re = new RegExp(`(?<![\d.])(${nums.map((v) => v.replace('.', '\.')).join('|')})(?!\d)`, 'g');
+      let last = 0; let m;
+      while ((m = re.exec(t))) { p.append(t.slice(last, m.index), el('mark', {}, m[0])); last = m.index + m[0].length; }
+      p.append(t.slice(last));
+      row.append(p);
+    });
+    const x0 = g.items[0];
+    if (x0.page) row.append(el('p', { class: 'rv-where' }, `원문 p.${x0.page}${x0.printed ? ` (책 ${x0.printed}쪽)` : ''} — 노란 표시가 노트 수치와 같으면 맞음`));
+    if (g.img !== undefined && crops[g.img]) {
+      const img = el('img', { class: 'rv-img', src: crops[g.img], alt: `원문 ${x0.num}`, loading: 'lazy' });
+      img.addEventListener('click', () => img.classList.toggle('zoom'));
+      row.append(img);
+    } else if (miss) {
+      row.append(el('p', { class: 'rv-where bad' }, '인용한 쪽에서 이 수치를 못 찾았어요 — 아래 쪽 전체에서 확인하거나 "틀림"을 눌러 주세요'));
+    }
+    box.append(row);
+  });
+  for (const pg of c.pages || []) {
+    const d = el('details', { class: 'rv-why' }, el('summary', {}, `원문 쪽 전체 보기 p.${pg.page}${pg.printed ? ` (책 ${pg.printed}쪽)` : ''}`));
+    d.append(el('img', { class: 'rv-img', src: pg.img, alt: `원문 p.${pg.page}`, loading: 'lazy' }));
+    box.append(d);
+  }
+  return box;
+}
+
 function renderReviewCard(c) {
   const card = el('article', { class: `rv k-${c.kind}` });
   card.append(el('div', { class: 'rv-top' },
@@ -847,17 +889,22 @@ function renderReviewCard(c) {
     c.skipped ? el('span', { class: 'tag muted' }, '미룬 카드') : ''));
   if (c.section) card.append(el('p', { class: 'rv-sec' }, `${c.section} · L${c.lineNo}`));
   if (c.question) card.append(el('p', { class: 'rv-q' }, c.question));
-  card.append(el('p', { class: 'rv-label' }, '위키 노트'));
+  if (c.todo) card.append(el('p', { class: 'rv-todo' }, c.todo));
+  if ((c.checks || []).length) card.append(rvChecks(c));
+  card.append(el('p', { class: 'rv-label' }, '위키 노트 전체'));
   const claim = el('p', { class: 'rv-claim clamp' }, c.claim);
   claim.addEventListener('click', () => claim.classList.toggle('clamp'));
   card.append(claim);
+  const srcBox = el('details', { class: 'rv-why' }, el('summary', {}, (c.crops || []).length ? '원문 글자(기계 판독) 보기' : '원문 인용'));
+  card.append(srcBox);
+  if (!(c.crops || []).length) srcBox.open = true;
   for (const s of c.sources || []) {
     const page = `p.${s.page}${s.printed ? ` (책 ${s.printed}쪽)` : ''}`;
-    card.append(el('p', { class: 'rv-label' }, '원문 ',
+    srcBox.append(el('p', { class: 'rv-label' }, '원문 ',
       el('span', { class: 'rv-src' }, `${s.title} · ${page}`),
       s.ocr ? el('span', { class: 'tag bad' }, 'OCR') : '',
       s.found ? '' : el('span', { class: 'tag muted' }, '수치 위치 못 찾음')));
-    card.append(rvQuote(s.quote || '', c.claim));
+    srcBox.append(rvQuote(s.quote || '', c.claim));
   }
   if (c.why) card.append(el('details', { class: 'rv-why' }, el('summary', {}, 'AI가 걸린 이유'), el('p', {}, c.why)));
   const actions = el('div', { class: 'rv-actions' });
