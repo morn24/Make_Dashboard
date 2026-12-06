@@ -240,5 +240,103 @@
       }
     ]
   },
-  "alerts": []
+  "alerts": [],
+  "review": {
+    "daily": 5,
+    "left": 3,
+    "aiWait": 12,
+    "sentToFix": 1,
+    "notes": [
+      {
+        "note": "demo-knee",
+        "title": "Knee Osteoarthritis",
+        "status": "draft",
+        "left": 2,
+        "aiWait": 8,
+        "confirmed": 4
+      },
+      {
+        "note": "demo-heel",
+        "title": "Plantar Fasciitis",
+        "status": "reviewed",
+        "left": 1,
+        "aiWait": 4,
+        "confirmed": 11
+      }
+    ],
+    "cards": [
+      {
+        "id": "demo::1",
+        "note": "demo-knee",
+        "noteTitle": "Knee Osteoarthritis",
+        "noteStatus": "draft",
+        "lineNo": 120,
+        "section": "치료 › 관절 내 주사",
+        "claim": "(예시) 관절 내 corticosteroid 주사는 같은 관절에 최소 12주 간격, 1년에 4회를 넘기지 않는다.",
+        "kind": "ask",
+        "kindLabel": "판단 필요",
+        "question": "(예시) 교과서 A는 12주, 지침 B는 횟수 제한 없음 — 진료 기준으로 12주 간격을 쓸까요?",
+        "why": "(예시) 두 출처의 간격 기준이 다르고 원문만으로는 어느 쪽이 맞는지 정할 수 없음",
+        "sources": [
+          {
+            "src": "demo-textbook",
+            "title": "(예시) 교과서 A — Ch.10 Knee",
+            "page": 12,
+            "printed": 312,
+            "ocr": false,
+            "found": true,
+            "quote": "…(예시 문장) injections should be separated by at least 12 weeks and limited to 4 per year…"
+          }
+        ]
+      },
+      {
+        "id": "demo::2",
+        "note": "demo-knee",
+        "noteTitle": "Knee Osteoarthritis",
+        "noteStatus": "draft",
+        "lineNo": 141,
+        "section": "치료 › 운동",
+        "claim": "(예시) 근력 운동은 주 2–3회, 8–12회 3세트로 시작한다.",
+        "kind": "ocr",
+        "kindLabel": "OCR 판독",
+        "question": "",
+        "why": "스캔본 글자라 수치를 PDF에서 눈으로 확인해야 함",
+        "sources": [
+          {
+            "src": "demo-scan",
+            "title": "(예시) 국내 교과서 — 무릎",
+            "page": 40,
+            "printed": null,
+            "ocr": true,
+            "found": true,
+            "quote": "…(예시) 주 2-3 회, 8-12 회 3 세트…"
+          }
+        ]
+      },
+      {
+        "id": "demo::3",
+        "note": "demo-heel",
+        "noteTitle": "Plantar Fasciitis",
+        "noteStatus": "reviewed",
+        "lineNo": 88,
+        "section": "치료 › ESWT",
+        "claim": "(예시) ESWT는 주 1회 3회 시행한다.",
+        "kind": "sample",
+        "kindLabel": "표본",
+        "question": "",
+        "why": "자동 검증은 일치 — 검사기가 믿을 만한지 보는 표본",
+        "sources": [
+          {
+            "src": "demo-rct",
+            "title": "(예시) RCT 2024",
+            "page": 3,
+            "printed": null,
+            "ocr": false,
+            "found": true,
+            "quote": "…(예시) once weekly for 3 sessions…"
+          }
+        ]
+      }
+    ]
+  }
 }

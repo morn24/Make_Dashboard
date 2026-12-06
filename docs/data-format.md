@@ -303,7 +303,8 @@ PMR-Wiki 보관함의 `tools/dash_sync.py`가 Windows 예약 작업 "PMR-Wiki da
 | 필드 | 뜻 |
 |---|---|
 | `action` | `decide` = 결정 대기 항목에 `choice`(`approve` 추천대로·`hold` 보류)를 기록(PMR-Wiki `dash_sync.py`, `target`은 `90_review` 파일 이름). `start` = AI에게 맡기기(uptodate `study_ai_requests.py request-wiki`), `hold` = 공부 안 함, `unhold` = 되돌리기 (둘 다 PMR-Wiki `dtv_bridge.py hold/unhold`) |
-| `target` | `decide`는 `90_review` 파일 이름(확장자 없이), 나머지는 학습 후보 번호 `L숫자` |
+| `target` | `decide`는 `90_review` 파일 이름(확장자 없이), `review`는 카드 `id`(노트 경로::줄 해시), 나머지는 학습 후보 번호 `L숫자` |
+| `review` (action) | 리뷰 카드 버튼. `choice` = `ok` 맞음(그 줄에 `[확인 날짜]`) · `wrong` 틀림(`memo`와 함께 PMR-Wiki `90_review/review-fix.md`에 올림) · `skip` 나중에(7일 뒤로). `note` = 노트 이름. 실행은 PMR-Wiki `tools/review_cards.py apply` |
 | `status` | 폰이 `pending`으로 추가 → PC가 실행 후 `done`/`failed`와 `note`, `doneAt`을 쓴다 |
 
 - 폰은 같은 `action`+`target`의 `pending`이 이미 있으면 더하지 않는다. 아직 `pending`인 명령만 취소(삭제)할 수 있다.
@@ -327,3 +328,16 @@ Apps Script(`checkPmr_`, 10분마다)가 `data/pmr-wiki.json`의 `alerts`와, PC
 ```
 
 - 최신이 먼저, 60일·100개까지. `source`: `pc`(PC가 올린 알림) 또는 `watchdog`(Apps Script가 PC 꺼짐을 감지).
+
+### `data/pmr-wiki.json`의 `review` (리뷰 카드)
+
+PMR-Wiki `tools/review_cards.py`가 만든다. 사람이 꼭 볼 줄만 온다(AI가 원문으로 다시 봐도 판단이 남은 줄 `ask`, 스캔본 수치 `ocr`, 검사기 표본 `sample`).
+
+| 필드 | 뜻 |
+|---|---|
+| `daily` | 하루 목표 장수(기본 5) |
+| `left` | 남은 사용자 카드 수 |
+| `aiWait` | AI 재확인 대기 줄 수(카드로 보내지 않음) |
+| `sentToFix` | '틀림'으로 보내 아직 고치지 않은 줄 수 |
+| `notes[]` | 질환별 `{note, title, status, left, aiWait, confirmed}` |
+| `cards[]` | `{id, note, noteTitle, noteStatus, lineNo, section, claim, kind(ask·ocr·sample), kindLabel, question, why, skipped?, sources[{src, title, page, printed, ocr, found, quote}]}` — `quote`는 원문 쪽의 수치 주변 240자 이내 짧은 인용(비공개 데이터 저장소에만 있다) |

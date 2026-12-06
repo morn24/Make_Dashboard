@@ -432,3 +432,25 @@ dialog .field input { display: block; width: 100%; margin-top: 4px; padding: 10p
 .due-when { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
 .due-list li.soon .due-when { color: var(--warn); font-weight: 600; }
 .due-list li.over .due-when { color: var(--danger); font-weight: 600; }
+
+/* PMR-Wiki: 리뷰 카드 (한 장씩, 엄지로 누르기 쉬운 큰 버튼) */
+.rv { margin-top: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.rv.k-ask { border-color: var(--accent); }
+.rv-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rv-note { font-weight: 700; }
+.rv-sec { margin: 4px 0 0; font-size: .78rem; color: var(--muted); overflow-wrap: anywhere; }
+.rv-q { margin: 10px 0 0; font-weight: 600; color: var(--accent); }
+.rv-label { margin: 12px 0 4px; font-size: .75rem; font-weight: 700; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.rv-src { font-weight: 400; overflow-wrap: anywhere; }
+.rv-claim { margin: 0; line-height: 1.55; overflow-wrap: anywhere; cursor: pointer; }
+.rv-claim.clamp { display: -webkit-box; -webkit-line-clamp: 6; line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.rv-quote { margin: 0; padding: 8px 10px; border-left: 3px solid var(--line); font-size: .85rem; line-height: 1.5; overflow-wrap: anywhere; }
+.rv-quote mark { background: var(--accent-soft); color: inherit; font-weight: 700; padding: 0 2px; border-radius: 3px; }
+.rv-why { margin-top: 10px; font-size: .82rem; color: var(--muted); }
+.rv-why p { margin: 6px 0 0; overflow-wrap: anywhere; }
+.rv-actions { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 8px; margin-top: 14px; }
+.rv-actions button { padding: 13px 8px; border-radius: 12px; font-size: 1rem; font-weight: 600; }
+.rv-actions .step { border: 1px solid var(--accent); background: var(--accent); color: #fff; }
+.rv-actions .bad { border: 1px solid var(--danger); background: none; color: var(--danger); }
+.rv-actions .ghost { border: 1px solid var(--line); background: none; color: var(--muted); font-weight: 400; }
+.rv-st { margin-left: 6px; }

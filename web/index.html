@@ -111,6 +111,20 @@
       아직 PMR-Wiki 상태가 올라오지 않았어요. PC에서 <code>python tools/dash_sync.py</code>를 실행하거나 예약 작업 "PMR-Wiki dash sync"를 등록하세요.
     </p>
     <div id="pmr-body">
+      <!-- 리뷰 카드: 사람이 꼭 볼 줄만 한 장씩. PC의 tools/review_cards.py가 고르고, 버튼은 data/pmr-commands.json(action: review) -->
+      <section class="card" aria-labelledby="rv-title">
+        <div class="section-head">
+          <h2 id="rv-title">오늘의 리뷰</h2>
+          <span class="count" id="rv-count"></span>
+        </div>
+        <p class="help" id="rv-help"></p>
+        <div id="rv-card"></div>
+        <details class="upcoming" id="rv-notes" hidden>
+          <summary id="rv-notes-title">질환별 진행</summary>
+          <ul class="due-list" id="rv-notes-list"></ul>
+        </details>
+      </section>
+
       <section class="card" aria-labelledby="dec-title">
         <div class="section-head">
           <h2 id="dec-title">결정 대기</h2>
