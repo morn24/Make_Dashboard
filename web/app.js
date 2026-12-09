@@ -625,6 +625,18 @@ function renderProject(p) {
     const title = `다음 과제${open.length ? ` ${open.length}` : ''}${checked.length ? ` · 확인 ${checked.length}` : ''}`;
     card.append(el('div', { class: 'row' }, el('span', { class: 'label' }, title), list));
   }
+  // 정기 작업: PC(AI)가 작업을 할 때마다 다음 시행일(nextOn)을 기록한다. 웹앱은 읽기만.
+  const today = localDate();
+  const schedules = (Array.isArray(p.schedules) ? p.schedules : [])
+    .map((s) => ({ s, st: scheduleStatus(s, today) })).filter((x) => x.s && x.s.title && x.st);
+  if (schedules.length) {
+    const list = el('ul', { class: 'sched-list' }, ...schedules.map(({ s, st }) => el('li', { class: st.level },
+      el('span', { class: 'sched-title' }, s.title),
+      el('span', { class: 'sched-when' }, `${fmtDay(s.nextOn, today)} · ${st.label}`),
+      ...(s.everyDays ? [el('span', { class: 'sched-every' }, everyLabel(s.everyDays))] : []),
+    )));
+    card.append(el('div', { class: 'row' }, el('span', { class: 'label' }, '다음 시행'), list));
+  }
   const meta = [p.summary, timeAgo(p.updatedAt)].filter(Boolean).join(' · ');
   if (meta) card.append(el('div', { class: 'meta' }, meta));
   return card;

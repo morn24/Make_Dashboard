@@ -212,6 +212,13 @@ h2 { font-size: 1.05rem; margin: 0; }
 .next-list input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .next-list li:not(.next-first) { color: var(--muted); }
 .next-list li.done span { text-decoration: line-through; }
+.sched-list { list-style: none; margin: 0; padding: 0; }
+.sched-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; padding: 2px 0; }
+.sched-title { font-weight: 600; }
+.sched-when { font-variant-numeric: tabular-nums; }
+.sched-every { color: var(--muted); font-size: 0.9em; }
+.sched-list li.soon .sched-when { color: var(--accent); font-weight: 600; }
+.sched-list li.due .sched-when { color: var(--danger, #d14343); font-weight: 700; }
 .proj .meta { color: var(--muted); font-size: .75rem; margin-top: 8px; }
 .status { font-size: .7rem; color: var(--muted); flex: none; }
 

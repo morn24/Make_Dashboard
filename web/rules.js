@@ -76,6 +76,22 @@ function fmtDay(day, today) {
   return `${m}/${d}(${WEEK[dow(day)]})`;
 }
 
+// ---------- 정기 작업 (프로젝트 schedules) ----------
+
+// 다음 시행일까지 남은 날. level: due(오늘·지남) | soon(3일 이내) | ''
+function scheduleStatus(s, today) {
+  if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s.nextOn || '')) return null;
+  const ms = (day) => { const [y, m, d] = day.split('-').map(Number); return Date.UTC(y, m - 1, d); };
+  const days = Math.round((ms(s.nextOn) - ms(today)) / 86400000);
+  const label = days === 0 ? '오늘' : days > 0 ? `D-${days}` : `${-days}일 지남`;
+  return { days, label, level: days <= 0 ? 'due' : days <= 3 ? 'soon' : '' };
+}
+function everyLabel(n) {
+  if (!n) return '';
+  if (n % 7 === 0) return n === 7 ? '매주' : `${n / 7}주마다`;
+  return `${n}일마다`;
+}
+
 // ---------- 시간 알림 ----------
 
 const ALERT_BEFORE_MIN = 10; // 시작 몇 분 전에 알릴지
