@@ -9,9 +9,19 @@ const assert = require('assert');
 const ctx = { console, Date, Math, Number, String, Array, Object, Set, JSON, RegExp };
 vm.createContext(ctx);
 vm.runInContext(`${fs.readFileSync(path.join(__dirname, '../web/rules.js'), 'utf8')}
-this.R = { parseTodoInput, alertsBetween, summaryLists, splitLearning, ALERT_BEFORE_MIN };`, ctx);
-const { parseTodoInput, alertsBetween, summaryLists, splitLearning } = ctx.R;
+this.R = { parseTodoInput, alertsBetween, summaryLists, splitLearning, scheduleStatus, everyLabel, ALERT_BEFORE_MIN };`, ctx);
+const { parseTodoInput, alertsBetween, summaryLists, splitLearning, scheduleStatus, everyLabel } = ctx.R;
 const same = (a, b, msg) => assert.strictEqual(JSON.stringify(a), JSON.stringify(b), msg); // vm 안팎 배열 비교
+
+// 정기 작업 다음 시행일
+same(scheduleStatus({ nextOn: '2026-12-23' }, '2026-12-09'), { days: 14, label: 'D-14', level: '' }, '2주 남음');
+same(scheduleStatus({ nextOn: '2026-12-23' }, '2026-12-21'), { days: 2, label: 'D-2', level: 'soon' }, '3일 이내');
+same(scheduleStatus({ nextOn: '2026-12-23' }, '2026-12-23'), { days: 0, label: '오늘', level: 'due' }, '오늘');
+same(scheduleStatus({ nextOn: '2026-12-23' }, '2027-01-02'), { days: -10, label: '10일 지남', level: 'due' }, '해 넘김·지남');
+assert.strictEqual(scheduleStatus({ title: 'x' }, '2026-12-09'), null);
+assert.strictEqual(everyLabel(14), '2주마다');
+assert.strictEqual(everyLabel(7), '매주');
+assert.strictEqual(everyLabel(10), '10일마다');
 
 const now = new Date(2026, 10, 4, 10, 0); // 2026-11-04(수) 10:00 (기기 현지 시각)
 const cases = [

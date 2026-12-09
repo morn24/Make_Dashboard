@@ -11,6 +11,10 @@
       "current": "웹앱 대시보드 완성, GitHub Pages 배포 준비",
       "next": ["PC 자동 업데이트 스크립트 만들기", "안드로이드 위젯 앱 만들기"],
       "summary": "데이터 구조 설계 + 웹앱 1차 완성",
+      "schedules": [
+        { "title": "메디게이트 수집", "everyDays": 14, "lastOn": "2026-12-09", "nextOn": "2026-12-23" },
+        { "title": "주간 점검", "everyDays": 7, "lastOn": "2026-12-03", "nextOn": "2026-12-10" }
+      ],
       "updatedAt": "2026-10-29T09:00:00+09:00"
     },
     {

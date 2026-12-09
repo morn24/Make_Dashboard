@@ -255,6 +255,48 @@ class DashUpdateTest(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertEqual(self.gh.puts, [])
 
+    def test_schedule_ran_on_sets_next_date(self):
+        self.gh.set_json(PROJECTS, {'version': 1, 'updatedAt': None, 'projects': [sample_project('a')]})
+        code, out, err = self.run_cli('set', '--id', 'a', '--schedule', '메디게이트 수집', '--every', '14', '--ran-on', '2026-12-09')
+        self.assertEqual(code, 0, err)
+        p = self.gh.get_json(PROJECTS)['projects'][0]
+        self.assertEqual(p['schedules'], [{'title': '메디게이트 수집', 'everyDays': 14, 'lastOn': '2026-12-09', 'nextOn': '2026-12-23'}])
+        self.assertEqual(p['next'], ['예전 과제'])  # 다른 필드는 그대로
+
+    def test_schedule_second_run_keeps_interval_and_other_schedules(self):
+        self.gh.set_json(PROJECTS, {'version': 1, 'updatedAt': None, 'projects': [sample_project('a', schedules=[
+            {'title': '메디게이트 수집', 'everyDays': 14, 'lastOn': '2026-12-09', 'nextOn': '2026-12-23'},
+            {'title': '점검', 'everyDays': 30, 'nextOn': '2027-01-01'},
+        ])]})
+        code, _, err = self.run_cli('set', '--id', 'a', '--schedule', '메디게이트  수집', '--ran-on', '2026-12-24')
+        self.assertEqual(code, 0, err)
+        s = self.gh.get_json(PROJECTS)['projects'][0]['schedules']
+        self.assertEqual(s[0], {'title': '메디게이트 수집', 'everyDays': 14, 'lastOn': '2026-12-24', 'nextOn': '2027-01-07'})
+        self.assertEqual(s[1]['title'], '점검')
+
+    def test_schedule_next_on_and_remove(self):
+        self.gh.set_json(PROJECTS, {'version': 1, 'updatedAt': None, 'projects': [sample_project('a')]})
+        self.run_cli('set', '--id', 'a', '--schedule', '수집', '--every', '14', '--ran-on', '2026-12-09', '--next-on', '2026-12-20')
+        self.assertEqual(self.gh.get_json(PROJECTS)['projects'][0]['schedules'][0]['nextOn'], '2026-12-20')
+        self.run_cli('set', '--id', 'a', '--schedule-remove', '수집')
+        self.assertNotIn('schedules', self.gh.get_json(PROJECTS)['projects'][0])
+
+    def test_schedule_needs_interval_or_date(self):
+        self.gh.set_json(PROJECTS, {'version': 1, 'updatedAt': None, 'projects': [sample_project('a')]})
+        code, _, err = self.run_cli('set', '--id', 'a', '--schedule', '수집', '--ran-on', '2026-12-09')
+        self.assertEqual(code, 2)
+        self.assertIn('--every', err)
+        code, _, err = self.run_cli('set', '--id', 'a', '--every', '14')
+        self.assertEqual(code, 2)
+        self.assertNotIn('schedules', self.gh.get_json(PROJECTS)['projects'][0])
+
+    def test_show_prints_schedule(self):
+        self.gh.set_json(PROJECTS, {'version': 1, 'updatedAt': None, 'projects': [sample_project('a', schedules=[
+            {'title': '메디게이트 수집', 'everyDays': 14, 'lastOn': '2026-12-09', 'nextOn': '2026-12-23'}])]})
+        code, out, err = self.run_cli('show', '--id', 'a')
+        self.assertEqual(code, 0, err)
+        self.assertIn('정기     : 메디게이트 수집 — 14일마다 · 지난 2026-12-09 · 다음 2026-12-23', out)
+
     def test_progress_not_lowered_unless_scope_grew(self):
         self.gh.set_json(PROJECTS, {'version': 1, 'updatedAt': None, 'projects': [sample_project('a', progress=60)]})
         code, out, _ = self.run_cli('set', '--id', 'a', '--progress', '40', '--current', '새 단계')

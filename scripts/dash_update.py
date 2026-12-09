@@ -23,7 +23,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 FILES = {'todos': 'data/todos.json', 'projects': 'data/projects.json'}
@@ -245,9 +245,64 @@ def clean(items):
     return [s for s in (x.strip() for x in items or []) if s]
 
 
+def day_value(text):
+    """YYYY-MM-DD 또는 today."""
+    if text == 'today':
+        return date.today().isoformat()
+    try:
+        return date.fromisoformat(text).isoformat()
+    except ValueError:
+        raise argparse.ArgumentTypeError(f'날짜는 YYYY-MM-DD 또는 today로 적어 주세요: {text}')
+
+
+def days_value(text):
+    try:
+        n = int(text)
+    except ValueError:
+        n = 0
+    if n < 1:
+        raise argparse.ArgumentTypeError(f'반복 간격은 1 이상의 일수여야 해요: {text}')
+    return n
+
+
+def apply_schedule(p, args):
+    """정기 작업(schedules) 하나를 더하거나 고친다. 날짜 계산: nextOn = lastOn + everyDays."""
+    items = [s for s in p.get('schedules') or [] if isinstance(s, dict) and s.get('title')]
+    if args.schedule_remove:
+        items = [s for s in items if not same_task(s['title'], args.schedule_remove)]
+    if args.schedule:
+        title = args.schedule.strip()
+        s = next((x for x in items if same_task(x['title'], title)), None)
+        if s is None:
+            s = {'title': title}
+            items.append(s)
+        if args.every:
+            s['everyDays'] = args.every
+        if args.ran_on:
+            s['lastOn'] = args.ran_on
+            if not args.next_on:
+                if not s.get('everyDays'):
+                    raise DashError('처음 등록하는 정기 작업은 --every <일수>도 주세요.', code=2)
+                s['nextOn'] = (date.fromisoformat(args.ran_on) + timedelta(days=s['everyDays'])).isoformat()
+        if args.next_on:
+            s['nextOn'] = args.next_on
+    if items:
+        p['schedules'] = items
+    else:
+        p.pop('schedules', None)
+
+
+def check_schedule_args(args):
+    if not args.schedule and (args.every or args.ran_on or args.next_on):
+        raise DashError('--every/--ran-on/--next-on은 --schedule "<작업 이름>"과 함께 써요.', code=2)
+    if args.schedule and not (args.every or args.ran_on or args.next_on):
+        raise DashError('--schedule에는 --ran-on(이번에 한 날) 또는 --next-on(다음 날짜)을 함께 주세요.', code=2)
+
+
 def cmd_set(cfg, args):
     if args.next is not None and (args.next_add or args.next_done):
         raise DashError('--next(전체 교체)와 --next-add/--next-done(합치기)은 함께 쓸 수 없어요.', code=2)
+    check_schedule_args(args)
     pid, folder = resolve_id(args)
     now = iso_now()
     notes = []
@@ -304,6 +359,8 @@ def cmd_set(cfg, args):
             p.pop('checked', None)
         if args.summary is not None:
             p['summary'] = args.summary
+        if args.schedule or args.schedule_remove:
+            apply_schedule(p, args)
         p['updatedAt'] = now
         label = p.get('current') or p.get('summary') or p['status']
         return f"project: {pid} {p.get('progress', 0)}% - {label}", dict(p)
@@ -315,6 +372,11 @@ def cmd_set(cfg, args):
     if p.get('next'):
         print('  다음 과제: ' + ' / '.join(p['next']))
     return 0
+
+
+def d_label(day):
+    n = (date.fromisoformat(day) - date.today()).days
+    return '오늘' if n == 0 else (f'D-{n}' if n > 0 else f'{-n}일 지남')
 
 
 def print_project(p):
@@ -336,6 +398,13 @@ def print_project(p):
         print('  사용자 확인(폰에서 완료 체크, 아직 처리 안 됨):')
         for c in checked:
             print(f"    - {c['text']}  ({c.get('at') or '-'})")
+    for s in p.get('schedules') or []:
+        if not isinstance(s, dict) or not s.get('title'):
+            continue
+        parts = [f"{s['everyDays']}일마다" if s.get('everyDays') else None,
+                 f"지난 {s['lastOn']}" if s.get('lastOn') else None,
+                 f"다음 {s['nextOn']} ({d_label(s['nextOn'])})" if s.get('nextOn') else None]
+        print(f"  정기     : {s['title']} — " + ' · '.join(x for x in parts if x))
     if p.get('summary'):
         print(f"  요약     : {p['summary']}")
     print(f"  갱신     : {p.get('updatedAt') or '-'}")
@@ -439,6 +508,11 @@ def build_parser():
     p.add_argument('--next-done', action='append', help='끝난 다음 과제 하나를 목록에서 뺌')
     p.add_argument('--summary', help='이번 작업 요약')
     p.add_argument('--clear-checked', action='store_true', help='폰에서 체크한 "사용자 확인" 항목을 모두 처리했을 때 지움')
+    p.add_argument('--schedule', metavar='TITLE', help='정기 작업 이름 (예: "메디게이트 수집"). --every/--ran-on/--next-on과 함께')
+    p.add_argument('--every', type=days_value, metavar='DAYS', help='정기 작업 반복 간격(일). 2주면 14')
+    p.add_argument('--ran-on', type=day_value, metavar='DATE', help='이번에 한 날 YYYY-MM-DD 또는 today. 다음 날짜 = 이 날 + 간격')
+    p.add_argument('--next-on', type=day_value, metavar='DATE', help='다음 시행일을 직접 정함 YYYY-MM-DD')
+    p.add_argument('--schedule-remove', metavar='TITLE', help='정기 작업 하나를 뺌')
     p.set_defaults(func=cmd_set)
 
     p = sub.add_parser('show', parents=[common], help='현재 값 보기')
